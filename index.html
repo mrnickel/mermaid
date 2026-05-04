@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mermaid Viewer</title>
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <header>
+      <h1>Mermaid Viewer</h1>
+      <div class="actions">
+        <label class="theme">
+          Theme
+          <select id="theme">
+            <option value="default">default</option>
+            <option value="dark">dark</option>
+            <option value="forest">forest</option>
+            <option value="neutral">neutral</option>
+          </select>
+        </label>
+        <button id="copy-svg" type="button">Copy SVG</button>
+        <button id="download-svg" type="button">Download SVG</button>
+      </div>
+    </header>
+    <main>
+      <section class="pane editor">
+        <textarea id="input" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+      </section>
+      <section class="pane preview">
+        <div id="output"></div>
+        <pre id="error" hidden></pre>
+      </section>
+    </main>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
