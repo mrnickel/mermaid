@@ -54,8 +54,14 @@
             <h2>Preview</h2>
             <span class="pane-meta" id="render-status">Idle</span>
           </header>
-          <div class="preview-surface">
+          <div class="preview-surface" id="preview-surface">
             <div id="output"></div>
+            <div class="zoom-controls" aria-label="Zoom controls">
+              <button id="zoom-out" type="button" aria-label="Zoom out" class="contrast">−</button>
+              <span id="zoom-level">100%</span>
+              <button id="zoom-in" type="button" aria-label="Zoom in" class="contrast">+</button>
+              <button id="zoom-reset" type="button" aria-label="Reset view" class="contrast">⟲</button>
+            </div>
             <pre id="error" hidden></pre>
           </div>
         </article>

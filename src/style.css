@@ -193,25 +193,92 @@ h6 {
 .preview-surface {
   position: relative;
   flex: 1;
-  overflow: auto;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
   background:
     repeating-linear-gradient(0deg, transparent 0 23px, rgba(17, 17, 17, 0.04) 23px 24px),
     repeating-linear-gradient(90deg, transparent 0 23px, rgba(17, 17, 17, 0.04) 23px 24px),
     #ffffff;
 }
 
-#output {
-  min-width: 100%;
-  min-height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1.5rem;
+.preview-surface.is-grabbing {
+  cursor: grabbing;
 }
 
-#output svg {
-  max-width: 100%;
-  height: auto;
+.preview-surface.is-empty {
+  cursor: default;
+}
+
+#output {
+  position: absolute;
+  inset: 0;
+}
+
+.zoom-stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.zoom-stage svg {
+  display: block;
+  max-width: none !important;
+  max-height: none !important;
+}
+
+/* ---------- Zoom controls ---------- */
+
+.zoom-controls {
+  position: absolute;
+  right: 0.85rem;
+  bottom: 0.85rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  background: #ffffff;
+  border: 1px solid #111111;
+  border-radius: var(--pico-border-radius);
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.85);
+  padding: 0;
+  z-index: 5;
+}
+
+.zoom-controls button {
+  margin: 0;
+  padding: 0.4rem 0.7rem;
+  border: 0;
+  background: transparent;
+  color: #111111;
+  font-weight: 700;
+  font-size: 1rem;
+  line-height: 1;
+  border-radius: 0;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.zoom-controls button:hover {
+  background: #f0f0f0;
+  border: 0;
+}
+
+.zoom-controls button:not(:last-child) {
+  border-right: 1px solid #111111;
+}
+
+.zoom-controls #zoom-level {
+  padding: 0 0.65rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  border-right: 1px solid #111111;
+  color: var(--pico-muted-color);
+  letter-spacing: 0.04em;
+  min-width: 3.5rem;
+  text-align: center;
 }
 
 #error {

@@ -21,6 +21,19 @@ const downloadBtn = document.getElementById('download-svg');
 const shareBtn = document.getElementById('share-link');
 const charCount = document.getElementById('char-count');
 const renderStatus = document.getElementById('render-status');
+const previewSurface = document.getElementById('preview-surface');
+const zoomInBtn = document.getElementById('zoom-in');
+const zoomOutBtn = document.getElementById('zoom-out');
+const zoomResetBtn = document.getElementById('zoom-reset');
+const zoomLabel = document.getElementById('zoom-level');
+
+const MIN_SCALE = 0.1;
+const MAX_SCALE = 10;
+let scale = 1;
+let tx = 0;
+let ty = 0;
+let origW = 0;
+let origH = 0;
 
 function encodeForHash(source) {
   const utf8 = new TextEncoder().encode(source);
@@ -69,6 +82,80 @@ function updateCharCount() {
   charCount.textContent = `${input.value.length.toLocaleString()} chars`;
 }
 
+function getStage() {
+  return output.querySelector('.zoom-stage');
+}
+
+function getStageSvg() {
+  const stage = getStage();
+  return stage ? stage.querySelector('svg') : null;
+}
+
+function applyTransform() {
+  const stage = getStage();
+  const svg = getStageSvg();
+  if (svg && origW && origH) {
+    svg.style.width = `${origW * scale}px`;
+    svg.style.height = `${origH * scale}px`;
+  }
+  if (stage) stage.style.transform = `translate(${tx}px, ${ty}px)`;
+  zoomLabel.textContent = `${Math.round(scale * 100)}%`;
+}
+
+function captureNaturalSize() {
+  const svg = getStageSvg();
+  if (!svg) {
+    origW = 0;
+    origH = 0;
+    return;
+  }
+  // Strip any inline width/height so style values take over cleanly.
+  svg.removeAttribute('width');
+  svg.removeAttribute('height');
+  const vb = svg.viewBox?.baseVal;
+  if (vb && vb.width > 0 && vb.height > 0) {
+    origW = vb.width;
+    origH = vb.height;
+  } else {
+    const rect = svg.getBoundingClientRect();
+    origW = rect.width || 1;
+    origH = rect.height || 1;
+  }
+}
+
+function fitView() {
+  if (!getStage()) {
+    scale = 1;
+    tx = 0;
+    ty = 0;
+    applyTransform();
+    return;
+  }
+  if (!origW || !origH) captureNaturalSize();
+  const padding = 32;
+  const vw = previewSurface.clientWidth - padding * 2;
+  const vh = previewSurface.clientHeight - padding * 2;
+  const fit = Math.min(vw / origW, vh / origH, 1);
+  scale = fit > 0 ? fit : 1;
+  tx = (previewSurface.clientWidth - origW * scale) / 2;
+  ty = (previewSurface.clientHeight - origH * scale) / 2;
+  applyTransform();
+}
+
+function zoomAt(newScale, anchorX, anchorY) {
+  const clamped = Math.max(MIN_SCALE, Math.min(MAX_SCALE, newScale));
+  const k = clamped / scale;
+  tx = anchorX - (anchorX - tx) * k;
+  ty = anchorY - (anchorY - ty) * k;
+  scale = clamped;
+  applyTransform();
+}
+
+function zoomCentered(newScale) {
+  const rect = previewSurface.getBoundingClientRect();
+  zoomAt(newScale, rect.width / 2, rect.height / 2);
+}
+
 async function render() {
   const source = input.value;
   localStorage.setItem(STORAGE_KEY, source);
@@ -79,6 +166,7 @@ async function render() {
   if (!source.trim()) {
     output.innerHTML = '';
     errorBox.hidden = true;
+    previewSurface.classList.add('is-empty');
     setStatus('Empty');
     return;
   }
@@ -89,11 +177,15 @@ async function render() {
   try {
     const { svg, bindFunctions } = await mermaid.render(id, source);
     if (myToken !== renderToken) return;
-    output.innerHTML = svg;
-    bindFunctions?.(output);
+    output.innerHTML = `<div class="zoom-stage">${svg}</div>`;
+    const stage = getStage();
+    bindFunctions?.(stage);
+    captureNaturalSize();
+    previewSurface.classList.remove('is-empty');
     errorBox.hidden = true;
     errorBox.textContent = '';
     setStatus('Rendered', 'ok');
+    fitView();
   } catch (err) {
     if (myToken !== renderToken) return;
     errorBox.hidden = false;
@@ -173,6 +265,54 @@ downloadBtn.addEventListener('click', () => {
   a.remove();
   URL.revokeObjectURL(url);
 });
+
+previewSurface.addEventListener('wheel', (e) => {
+  if (!getStage()) return;
+  e.preventDefault();
+  const rect = previewSurface.getBoundingClientRect();
+  const x = e.clientX - rect.left;
+  const y = e.clientY - rect.top;
+  const factor = Math.exp(-e.deltaY * 0.0015);
+  zoomAt(scale * factor, x, y);
+}, { passive: false });
+
+let dragPointerId = null;
+let dragLastX = 0;
+let dragLastY = 0;
+
+previewSurface.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0) return;
+  if (!getStage()) return;
+  if (e.target.closest('.zoom-controls')) return;
+  dragPointerId = e.pointerId;
+  dragLastX = e.clientX;
+  dragLastY = e.clientY;
+  previewSurface.setPointerCapture(e.pointerId);
+  previewSurface.classList.add('is-grabbing');
+});
+
+previewSurface.addEventListener('pointermove', (e) => {
+  if (e.pointerId !== dragPointerId) return;
+  tx += e.clientX - dragLastX;
+  ty += e.clientY - dragLastY;
+  dragLastX = e.clientX;
+  dragLastY = e.clientY;
+  applyTransform();
+});
+
+function endDrag(e) {
+  if (e.pointerId !== dragPointerId) return;
+  dragPointerId = null;
+  previewSurface.releasePointerCapture?.(e.pointerId);
+  previewSurface.classList.remove('is-grabbing');
+}
+
+previewSurface.addEventListener('pointerup', endDrag);
+previewSurface.addEventListener('pointercancel', endDrag);
+
+zoomInBtn.addEventListener('click', () => zoomCentered(scale * 1.25));
+zoomOutBtn.addEventListener('click', () => zoomCentered(scale / 1.25));
+zoomResetBtn.addEventListener('click', () => fitView());
 
 function flashButton(btn, text) {
   const label = btn.querySelector('span') ?? btn;
