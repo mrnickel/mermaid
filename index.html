@@ -1,37 +1,57 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Mermaid Viewer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Source+Sans+3:wght@400;600;700&display=swap" />
     <link rel="icon" href="data:," />
   </head>
   <body>
-    <header>
-      <h1>Mermaid Viewer</h1>
-      <div class="actions">
-        <label class="theme">
-          Theme
-          <select id="theme">
-            <option value="default">default</option>
-            <option value="dark">dark</option>
-            <option value="forest">forest</option>
-            <option value="neutral">neutral</option>
-          </select>
-        </label>
-        <button id="copy-svg" type="button">Copy SVG</button>
-        <button id="download-svg" type="button">Download SVG</button>
-      </div>
+    <header class="site-header">
+      <nav class="container-fluid">
+        <hgroup>
+          <h1>Mermaid Viewer</h1>
+          <p>Paste Mermaid syntax. Render in the browser. No server.</p>
+        </hgroup>
+        <div class="header-actions">
+          <button id="copy-svg" type="button" class="secondary">Copy SVG</button>
+          <button id="download-svg" type="button">Download SVG</button>
+        </div>
+      </nav>
     </header>
-    <main>
-      <section class="pane editor">
-        <textarea id="input" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
-      </section>
-      <section class="pane preview">
-        <div id="output"></div>
-        <pre id="error" hidden></pre>
-      </section>
+
+    <main class="container-fluid app-main">
+      <div class="workspace">
+        <article class="pane pane--editor">
+          <header class="pane-header">
+            <h2>Source</h2>
+            <span class="pane-meta" id="char-count">0 chars</span>
+          </header>
+          <textarea
+            id="input"
+            spellcheck="false"
+            autocomplete="off"
+            autocapitalize="off"
+            autocorrect="off"
+          ></textarea>
+        </article>
+
+        <article class="pane pane--preview">
+          <header class="pane-header">
+            <h2>Preview</h2>
+            <span class="pane-meta" id="render-status">Idle</span>
+          </header>
+          <div class="preview-surface">
+            <div id="output"></div>
+            <pre id="error" hidden></pre>
+          </div>
+        </article>
+      </div>
     </main>
+
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

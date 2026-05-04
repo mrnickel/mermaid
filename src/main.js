@@ -1,4 +1,6 @@
 import mermaid from 'mermaid';
+import '@picocss/pico/css/pico.css';
+import './pico-brutal.css';
 import './style.css';
 
 const SAMPLE = `flowchart TD
@@ -9,41 +11,50 @@ const SAMPLE = `flowchart TD
 `;
 
 const STORAGE_KEY = 'mermaid-viewer:source';
-const THEME_KEY = 'mermaid-viewer:theme';
 
 const input = document.getElementById('input');
 const output = document.getElementById('output');
 const errorBox = document.getElementById('error');
-const themeSelect = document.getElementById('theme');
 const copyBtn = document.getElementById('copy-svg');
 const downloadBtn = document.getElementById('download-svg');
+const charCount = document.getElementById('char-count');
+const renderStatus = document.getElementById('render-status');
 
-const initialSource = localStorage.getItem(STORAGE_KEY) ?? SAMPLE;
-const initialTheme = localStorage.getItem(THEME_KEY) ?? 'default';
-
-input.value = initialSource;
-themeSelect.value = initialTheme;
+input.value = localStorage.getItem(STORAGE_KEY) ?? SAMPLE;
 
 mermaid.initialize({
   startOnLoad: false,
-  theme: initialTheme,
   securityLevel: 'strict',
+  fontFamily: '"Source Sans 3", "Noto Sans", sans-serif',
 });
 
 let renderCounter = 0;
 let renderToken = 0;
 
+function setStatus(text, tone) {
+  renderStatus.textContent = text;
+  renderStatus.dataset.tone = tone ?? '';
+}
+
+function updateCharCount() {
+  charCount.textContent = `${input.value.length.toLocaleString()} chars`;
+}
+
 async function render() {
   const source = input.value;
   localStorage.setItem(STORAGE_KEY, source);
+  updateCharCount();
 
   const myToken = ++renderToken;
 
   if (!source.trim()) {
     output.innerHTML = '';
     errorBox.hidden = true;
+    setStatus('Empty');
     return;
   }
+
+  setStatus('Rendering…');
 
   const id = `mmd-${++renderCounter}`;
   try {
@@ -53,10 +64,12 @@ async function render() {
     bindFunctions?.(output);
     errorBox.hidden = true;
     errorBox.textContent = '';
+    setStatus('Rendered', 'ok');
   } catch (err) {
     if (myToken !== renderToken) return;
     errorBox.hidden = false;
     errorBox.textContent = err?.message ?? String(err);
+    setStatus('Error', 'error');
   }
 }
 
@@ -70,13 +83,9 @@ function debounce(fn, ms) {
 
 const debouncedRender = debounce(render, 200);
 
-input.addEventListener('input', debouncedRender);
-
-themeSelect.addEventListener('change', () => {
-  const theme = themeSelect.value;
-  localStorage.setItem(THEME_KEY, theme);
-  mermaid.initialize({ startOnLoad: false, theme, securityLevel: 'strict' });
-  render();
+input.addEventListener('input', () => {
+  updateCharCount();
+  debouncedRender();
 });
 
 input.addEventListener('keydown', (e) => {
@@ -122,7 +131,10 @@ downloadBtn.addEventListener('click', () => {
 function flashButton(btn, text) {
   const original = btn.textContent;
   btn.textContent = text;
-  setTimeout(() => { btn.textContent = original; }, 1200);
+  setTimeout(() => {
+    btn.textContent = original;
+  }, 1200);
 }
 
+updateCharCount();
 render();
