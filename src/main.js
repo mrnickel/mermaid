@@ -11,16 +11,45 @@ const SAMPLE = `flowchart TD
 `;
 
 const STORAGE_KEY = 'mermaid-viewer:source';
+const HASH_KEY = 'mmd';
 
 const input = document.getElementById('input');
 const output = document.getElementById('output');
 const errorBox = document.getElementById('error');
 const copyBtn = document.getElementById('copy-svg');
 const downloadBtn = document.getElementById('download-svg');
+const shareBtn = document.getElementById('share-link');
 const charCount = document.getElementById('char-count');
 const renderStatus = document.getElementById('render-status');
 
-input.value = localStorage.getItem(STORAGE_KEY) ?? SAMPLE;
+function encodeForHash(source) {
+  const utf8 = new TextEncoder().encode(source);
+  let binary = '';
+  for (const byte of utf8) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function decodeFromHash(encoded) {
+  const padded = encoded.replace(/-/g, '+').replace(/_/g, '/');
+  const binary = atob(padded + '==='.slice((padded.length + 3) % 4));
+  const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
+
+function readSourceFromHash() {
+  const hash = window.location.hash.replace(/^#/, '');
+  if (!hash) return null;
+  const params = new URLSearchParams(hash);
+  const value = params.get(HASH_KEY);
+  if (!value) return null;
+  try {
+    return decodeFromHash(value);
+  } catch {
+    return null;
+  }
+}
+
+input.value = readSourceFromHash() ?? localStorage.getItem(STORAGE_KEY) ?? SAMPLE;
 
 mermaid.initialize({
   startOnLoad: false,
@@ -114,6 +143,23 @@ copyBtn.addEventListener('click', async () => {
   }
 });
 
+shareBtn.addEventListener('click', async () => {
+  const source = input.value;
+  if (!source.trim()) {
+    flashButton(shareBtn, 'Nothing to share');
+    return;
+  }
+  const encoded = encodeForHash(source);
+  const url = `${window.location.origin}${window.location.pathname}#${HASH_KEY}=${encoded}`;
+  history.replaceState(null, '', `#${HASH_KEY}=${encoded}`);
+  try {
+    await navigator.clipboard.writeText(url);
+    flashButton(shareBtn, 'Link copied!');
+  } catch {
+    flashButton(shareBtn, 'Copy failed');
+  }
+});
+
 downloadBtn.addEventListener('click', () => {
   const svg = currentSvg();
   if (!svg) return;
@@ -129,10 +175,11 @@ downloadBtn.addEventListener('click', () => {
 });
 
 function flashButton(btn, text) {
-  const original = btn.textContent;
-  btn.textContent = text;
+  const label = btn.querySelector('span') ?? btn;
+  const original = label.textContent;
+  label.textContent = text;
   setTimeout(() => {
-    btn.textContent = original;
+    label.textContent = original;
   }, 1200);
 }
 
